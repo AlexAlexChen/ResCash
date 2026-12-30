@@ -139,6 +139,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
 
           const requestBody = {
             transactionID,
+            publicKey: sessionStorage.getItem("publicKey") || undefined,
             amount,
             category,
             transactionType,
@@ -237,11 +238,52 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
     return () => window.removeEventListener("message", messageHandler);
   }, [onSdkOpen, onSdkComplete]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const currentTimestamp = new Date().toISOString();
     setTimestamp(currentTimestamp);
+
+    // Local demo mode: save straight to the backend/MongoDB, no ResVault commit.
+    if (process.env.REACT_APP_LOCAL_DEMO === "true") {
+      const transactionID =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `local-${Date.now()}`;
+      try {
+        const response = await fetch(
+          "http://localhost:8099/api/transactions/saveTransaction",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              transactionID,
+              publicKey: sessionStorage.getItem("publicKey") || undefined,
+              amount,
+              category,
+              transactionType,
+              notes,
+              merchant,
+              paymentMethod,
+              timestamp: currentTimestamp,
+            }),
+          }
+        );
+        const result = await response.json();
+        setModalTitle(result.success ? "Success" : "Transaction Failed");
+        setModalMessage(
+          result.success
+            ? "Transaction saved locally! ID: " + transactionID
+            : "Transaction to backend failed: " + result.message
+        );
+      } catch (error) {
+        setModalTitle("Transaction Failed");
+        setModalMessage("Transaction to backend failed: " + error);
+      }
+      setShowModal(true);
+      onSdkComplete?.();
+      return;
+    }
 
     const transactionData = {
       is_deleted: "false",

@@ -10,7 +10,7 @@ const mongoConfig = {
 };
 
 const resilientDBConfig = {
-    baseUrl: 'resilientdb://76.158.247.201:18000',
+    baseUrl: process.env.RESILIENTDB_URI || 'resilientdb://76.158.247.201:18000',
     httpSecure: false,
     wsSecure: false,
   };

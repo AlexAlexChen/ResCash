@@ -81,7 +81,7 @@ router.put("/updateTransaction/:id", async (req, res) => {
     }
 
     // GraphQL mutation to update transaction in ResilientDB
-    const graphQLEndpoint = 'http://76.158.247.201:8070/graphql'; 
+    const graphQLEndpoint = process.env.GRAPHQL_URI || 'http://76.158.247.201:8070/graphql';
 
     const mutation = `
       mutation UpdateTransaction($id: ID!, $input: TransactionInput!) {
@@ -113,9 +113,12 @@ router.put("/updateTransaction/:id", async (req, res) => {
       },
     };
 
-    // Execute the GraphQL mutation
+    // Execute the GraphQL mutation (best-effort: the MongoDB update above has
+    // already succeeded, so an unreachable ResilientDB must not fail the request)
+    try {
     const graphqlResponse = await fetch(graphQLEndpoint, {
       method: 'POST',
+      signal: AbortSignal.timeout(5000),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         query: mutation,
@@ -127,7 +130,9 @@ router.put("/updateTransaction/:id", async (req, res) => {
 
     if (graphqlResult.errors) {
       console.error("Error updating transaction in ResilientDB:", graphqlResult.errors);
-      // Optionally handle the error or return a response
+    }
+    } catch (graphqlError) {
+      console.error("ResilientDB GraphQL unreachable, MongoDB update kept:", graphqlError.message);
     }
 
     res.status(200).json({

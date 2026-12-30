@@ -6,7 +6,7 @@ import { MongoClient } from "mongodb";
 dotenv.config();
 
 const router = express.Router();
-const JWT_SECRET = 'h@G7#29s*&ZfJx3M!1qN$X2L@jP9kQ%y5T';
+const JWT_SECRET = process.env.JWT_SECRET || "rescash-dev-secret-change-me";
 
 if (!JWT_SECRET) {
   throw new Error("JWT_SECRET is not defined in environment variables");
@@ -86,7 +86,14 @@ router.get("/userTransactions", authenticate, async (req, res) => {
     const ids = transactions.map((item) => item.transactionID); // Extract the array of IDs
 
     if (!ids.length) {
-      return res.status(200).json([]);
+      // No ResilientDB-synced records (e.g. local-only demo): fall back to
+      // transactions saved directly in MongoDB under this public key.
+      const localTransactions = await db
+        .collection("transactions")
+        .find({ publicKey })
+        .sort({ timestamp: -1 })
+        .toArray();
+      return res.status(200).json(localTransactions);
     }
 
     // Step 2: Fetch full transaction details from the transactions collection

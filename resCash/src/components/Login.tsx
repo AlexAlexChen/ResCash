@@ -130,6 +130,33 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
     };
   }, [onLogin]);
 
+  // Local demo mode (REACT_APP_LOCAL_DEMO=true): skip ResVault/ResilientDB and
+  // log in to the backend with a fixed demo public key. For local recording /
+  // development only -- there is no on-chain identity check in this mode.
+  const handleLocalDemoLogin = async () => {
+    const publicKey = "demo-public-key";
+    try {
+      const response = await fetch(
+        "http://localhost:8099/api/transactions/login",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ publicKey }),
+        }
+      );
+      const data = await response.json();
+      if (data.token) {
+        sessionStorage.setItem("publicKey", publicKey);
+        sessionStorage.setItem("token", data.token);
+        onLogin(data.token);
+      } else {
+        console.error("Local demo login failed: no token returned");
+      }
+    } catch (error) {
+      console.error("Local demo login failed (is the backend running?):", error);
+    }
+  };
+
   const handleAuthentication = () => {
     if (sdkRef.current) {
       sdkRef.current.sendMessage({
@@ -169,6 +196,15 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
               </div>
               <span className="oauth-text">ResVault</span>
             </button>
+            {process.env.REACT_APP_LOCAL_DEMO === "true" && (
+              <button
+                type="button"
+                className="btn btn-secondary oauth-button"
+                onClick={handleLocalDemoLogin}
+              >
+                <span className="oauth-text">Local Demo Login</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

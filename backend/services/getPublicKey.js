@@ -9,7 +9,7 @@ const getPublicKey = async (id) => {
   const url = `${process.env.CROW_SERVER_URI}/${id}`;
 
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }

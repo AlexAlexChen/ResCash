@@ -8,7 +8,7 @@ import jwt from "jsonwebtoken";
 dotenv.config();
 
 const router = express.Router();
-const JWT_SECRET = 'h@G7#29s*&ZfJx3M!1qN$X2L@jP9kQ%y5T';
+const JWT_SECRET = process.env.JWT_SECRET || "rescash-dev-secret-change-me";
 
 // Add login route
 router.post("/login", async (req, res) => {
@@ -46,8 +46,23 @@ router.post("/saveTransaction", async (req, res) => {
       merchant,
       paymentMethod,
       timestamp,
+      publicKey: bodyPublicKey,
     } = req.body;
-    const publicKey = await getPublicKey(transactionID);
+    // Prefer the caller's known public key (e.g. from login/session); fall back
+    // to looking it up on the ResilientDB Crow server, which may be unreachable
+    // in a local-only setup.
+    let publicKey = bodyPublicKey;
+    if (!publicKey) {
+      try {
+        publicKey = await getPublicKey(transactionID);
+      } catch (lookupError) {
+        return res.status(502).json({
+          success: false,
+          message:
+            "Could not resolve public key from ResilientDB (Crow server unreachable) and none was provided.",
+        });
+      }
+    }
     if (!publicKey) {
       return res
         .status(404)
