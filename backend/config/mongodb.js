@@ -6,6 +6,21 @@ dotenv.config();
 const uri = process.env.MONGODB_URI;
 const dbName = process.env.MONGODB_DB_NAME;
 
+const missingMongoEnv = [
+  ["MONGODB_URI", uri],
+  ["MONGODB_DB_NAME", dbName],
+]
+  .filter(([, value]) => !value)
+  .map(([name]) => name);
+
+if (missingMongoEnv.length > 0) {
+  console.error(
+    `Missing required environment variable(s): ${missingMongoEnv.join(", ")}. ` +
+      "Copy backend/.env.example to backend/.env and fill in your own values, then restart the backend."
+  );
+  process.exit(1);
+}
+
 mongoose.connect(uri, {
   useNewUrlParser: true,
   useUnifiedTopology: true,
