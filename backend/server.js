@@ -14,6 +14,22 @@ import mongoose from "mongoose"; // Or MongoDB's native driver
 
 dotenv.config();
 
+const requiredEnv = [
+  "MONGODB_URI",
+  "MONGODB_DB_NAME",
+  "GRAPHQL_URI",
+  "CROW_SERVER_URI",
+];
+const missingEnv = requiredEnv.filter((name) => !process.env[name]);
+
+if (missingEnv.length > 0) {
+  console.error(
+    `Missing required environment variable(s): ${missingEnv.join(", ")}. ` +
+      "Copy backend/.env.example to backend/.env and fill in your own values, then restart the backend."
+  );
+  process.exit(1);
+}
+
 const app = express();
 const port = 8099;
 
